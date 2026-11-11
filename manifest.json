@@ -1,0 +1,11 @@
+{
+    "display_name": "Plot Cue (전개 지시)",
+    "loading_order": 50,
+    "requires": [],
+    "optional": [],
+    "js": "index.js",
+    "css": "style.css",
+    "author": "nanacorn",
+    "version": "1.0.0",
+    "homePage": ""
+}
