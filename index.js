@@ -129,10 +129,12 @@ function place(panel) {
     const form = document.getElementById('form_sheld');
     if (!form) return;
     const r = form.getBoundingClientRect();
+    // 버튼이 오른쪽에 있으니 창도 입력창 오른쪽 끝에 맞춘다.
+    const w = Math.round(Math.min(420, r.width));
     panel.css({
-        left: Math.round(r.left) + 'px',
+        left: Math.round(r.right - w) + 'px',
         bottom: Math.round(window.innerHeight - r.top + 6) + 'px',
-        width: Math.round(Math.min(420, r.width)) + 'px',
+        width: w + 'px',
     });
 }
 
@@ -143,7 +145,10 @@ function addButton() {
         e.stopPropagation();
         togglePanel();
     });
-    $('#leftSendForm').append(btn);
+    // 전송 버튼 바로 왼쪽에 둔다. 없으면 오른쪽 버튼 줄 맨 앞.
+    const send = $('#send_but');
+    if (send.length) send.before(btn);
+    else $('#rightSendForm').prepend(btn);
     $('body').append(buildPanel());
     $(window).on('resize', () => {
         const panel = $('#plot_cue_panel');
