@@ -1,4 +1,18 @@
 #plot_cue_btn {
+    appearance: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--bottomFormBlockSize);
+    height: var(--bottomFormBlockSize);
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: inherit;
+    font-size: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
     opacity: 0.7;
     transition: opacity 0.15s, color 0.15s, filter 0.15s;
 }

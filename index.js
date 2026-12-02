@@ -157,8 +157,8 @@ function place(panel) {
 function addButton() {
     if ($('#plot_cue_btn').length) return;
     const panel = buildPanel().appendTo('body');
-    const btn = $('<div id="plot_cue_btn" class="fa-solid fa-clapperboard interactable" tabindex="0" title="전개 지시"></div>');
-    btn.on('click', async (e) => {
+    const btn = $('<button type="button" id="plot_cue_btn" class="fa-solid fa-clapperboard" title="전개 지시" aria-label="전개 지시" aria-controls="plot_cue_panel"></button>');
+    async function openPanel(e) {
         e.stopPropagation();
         if (!panel.parent().is('body')) return;
         const { isMobile } = SillyTavern.getContext();
@@ -167,7 +167,16 @@ function addButton() {
         } else {
             togglePanel();
         }
-    });
+    }
+    btn.on('click', openPanel);
+    // iOS에서 탭 후 click 이벤트가 생성되지 않아도 창을 연다.
+    btn[0].addEventListener('touchend', (event) => {
+        if (!event.cancelable || event.touches.length || event.changedTouches.length !== 1) return;
+        const { clientX, clientY } = event.changedTouches[0];
+        if (!btn[0].contains(document.elementFromPoint(clientX, clientY))) return;
+        event.preventDefault();
+        void openPanel(event);
+    }, { passive: false });
     // 전송 버튼 바로 왼쪽에 둔다. 없으면 오른쪽 버튼 줄 맨 앞.
     const send = $('#send_but');
     if (send.length) send.before(btn);
