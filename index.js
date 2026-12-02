@@ -13,6 +13,7 @@ import {
 } from '../../../../script.js';
 
 const ID = 'plot_cue';
+const MOBILE_LAYOUT = '(max-width: 1000px), (pointer: coarse)';
 
 const DEFAULT_WRAPPER = [
     '[전개 지시]',
@@ -85,6 +86,7 @@ function buildPanel() {
                 <button type="button" id="plot_cue_clear" class="menu_button" title="내용 지우기">
                     <i class="fa-solid fa-eraser"></i>
                 </button>
+                <button type="button" class="menu_button plot-cue-close">닫기</button>
             </div>
         </div>`);
 
@@ -113,21 +115,33 @@ function buildPanel() {
         $('#plot_cue_enabled').prop('checked', false);
         save();
     });
+    panel.find('.plot-cue-close').on('click', () => togglePanel(false));
     return panel;
 }
 
 function togglePanel(force) {
-    const panel = $('body > #plot_cue_panel');
+    const panel = $('#plot_cue_panel');
+    if (!panel.length || panel.closest('dialog').length) return;
     const show = force ?? !panel.hasClass('plot-cue-open');
-    if (show) place(panel);
+    if (show) {
+        const composer = $('#send_form');
+        const inline = composer.length && window.matchMedia(MOBILE_LAYOUT).matches;
+        panel.appendTo(inline ? composer : document.body);
+        if (!inline) {
+            place(panel);
+            setTimeout(() => panel.find('#plot_cue_text').trigger('focus'), 0);
+        }
+    }
     panel.toggleClass('plot-cue-open', show);
-    if (show) setTimeout(() => panel.find('#plot_cue_text').trigger('focus'), 0);
+    $('#plot_cue_btn').attr('aria-expanded', String(show));
 }
 
-async function showMobilePanel(panel) {
-    const { Popup, POPUP_TYPE } = SillyTavern.getContext();
-    panel.removeClass('plot-cue-open');
+async function openSettingsPopup() {
+    const panel = $('#plot_cue_panel');
+    if (!panel.length || panel.closest('dialog').length) return;
+    togglePanel(false);
     try {
+        const { Popup, POPUP_TYPE } = SillyTavern.getContext();
         // 닫기 버튼에 포커스를 둬서 입력칸을 누르기 전에는 키보드를 띄우지 않는다.
         const popup = new Popup(panel, POPUP_TYPE.TEXT, '', {
             okButton: '닫기',
@@ -135,6 +149,9 @@ async function showMobilePanel(panel) {
             allowVerticalScrolling: true,
         });
         await popup.show();
+    } catch (error) {
+        console.error('[Plot Cue] Could not open the editor', error);
+        toastr.error('전개 지시 창을 열 수 없어요. 채팅 입력창 옆 🎬 버튼에서 편집할 수 있어요.');
     } finally {
         $('body').append(panel);
     }
@@ -157,37 +174,37 @@ function place(panel) {
 function addButton() {
     if ($('#plot_cue_btn').length) return;
     const panel = buildPanel().appendTo('body');
-    const btn = $('<button type="button" id="plot_cue_btn" class="fa-solid fa-clapperboard" title="전개 지시" aria-label="전개 지시" aria-controls="plot_cue_panel"></button>');
-    async function openPanel(e) {
+    const btn = $('<button type="button" id="plot_cue_btn" class="fa-solid fa-clapperboard" title="전개 지시" aria-label="전개 지시" aria-controls="plot_cue_panel" aria-expanded="false"></button>');
+    function openPanel(e) {
         e.stopPropagation();
-        if (!panel.parent().is('body')) return;
-        const { isMobile } = SillyTavern.getContext();
-        if (isMobile() || window.matchMedia('(max-width: 1000px)').matches) {
-            await showMobilePanel(panel);
-        } else {
-            togglePanel();
-        }
+        togglePanel();
     }
     btn.on('click', openPanel);
     // iOS에서 탭 후 click 이벤트가 생성되지 않아도 창을 연다.
+    let touchStart;
+    btn[0].addEventListener('touchstart', (event) => {
+        touchStart = event.touches.length === 1 ? event.touches[0] : undefined;
+    }, { passive: true });
     btn[0].addEventListener('touchend', (event) => {
-        if (!event.cancelable || event.touches.length || event.changedTouches.length !== 1) return;
-        const { clientX, clientY } = event.changedTouches[0];
-        if (!btn[0].contains(document.elementFromPoint(clientX, clientY))) return;
+        const start = touchStart;
+        touchStart = undefined;
+        if (!start || !event.cancelable || event.touches.length || event.changedTouches.length !== 1) return;
+        const end = event.changedTouches[0];
+        if (end.identifier !== start.identifier || Math.hypot(end.screenX - start.screenX, end.screenY - start.screenY) > 10) return;
         event.preventDefault();
-        void openPanel(event);
+        openPanel(event);
     }, { passive: false });
     // 전송 버튼 바로 왼쪽에 둔다. 없으면 오른쪽 버튼 줄 맨 앞.
     const send = $('#send_but');
     if (send.length) send.before(btn);
     else $('#rightSendForm').prepend(btn);
     $(window).on('resize', () => {
-        if (panel.hasClass('plot-cue-open')) place(panel);
+        if (panel.parent().is('body') && panel.hasClass('plot-cue-open')) place(panel);
     });
 
     // 바깥을 누르면 닫기
     $(document).on('mousedown', (e) => {
-        if (!$(e.target).closest('#plot_cue_panel, #plot_cue_btn').length) togglePanel(false);
+        if (panel.parent().is('body') && !$(e.target).closest('#plot_cue_panel, #plot_cue_btn').length) togglePanel(false);
     });
 }
 
@@ -203,6 +220,7 @@ function addSettings() {
                     <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
                 </div>
                 <div class="inline-drawer-content">
+                    <button type="button" id="plot_cue_edit" class="menu_button">전개 지시 편집</button>
                     <small>입력창 옆 🎬 버튼으로 적은 지시를, 아래 틀에 넣어 AI에게 보내요. <code>{{cue}}</code> 자리에 지시가 들어가요.</small>
                     <textarea id="plot_cue_wrapper" class="text_pole" rows="7"></textarea>
                     <div class="plot-cue-row">
@@ -228,6 +246,7 @@ function addSettings() {
         cfg().wrapper = String($(this).val());
         save();
     });
+    box.find('#plot_cue_edit').on('click', openSettingsPopup);
     box.find('#plot_cue_depth').val(s.depth).on('input', function () {
         cfg().depth = Number($(this).val()) || 0;
         save();

@@ -53,6 +53,23 @@ body > .plot-cue-panel.plot-cue-open {
     display: flex;
 }
 
+#send_form > .plot-cue-panel {
+    flex: 0 0 100%;
+    order: 24;
+    min-width: 0;
+    padding: 4px 0 8px;
+    white-space: normal;
+}
+
+#send_form > .plot-cue-panel:not(.plot-cue-open),
+.plot-cue-panel .plot-cue-close {
+    display: none;
+}
+
+#send_form > .plot-cue-panel .plot-cue-close {
+    display: inline-flex;
+}
+
 .plot-cue-head,
 .plot-cue-foot {
     display: flex;
@@ -86,6 +103,7 @@ body > .plot-cue-panel.plot-cue-open {
     margin: 0;
 }
 
+#send_form #plot_cue_text,
 .popup #plot_cue_text {
     font-size: max(1em, 16px);
 }
