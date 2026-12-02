@@ -146,3 +146,32 @@ body > .plot-cue-panel.plot-cue-open {
     width: 100%;
     margin: 6px 0;
 }
+
+/* 아래 줄: [이번 한 번만 ........ 지우개 닫기] 한 줄로 */
+.plot-cue-foot {
+    flex-wrap: nowrap;
+}
+
+.plot-cue-foot .plot-cue-check {
+    flex: 1 1 auto;
+    min-width: 0;
+    white-space: nowrap;
+}
+
+.plot-cue-foot .menu_button {
+    flex: 0 0 auto;
+    width: auto;
+    min-width: 0;
+    margin: 0;
+    padding: 0 14px;
+    min-height: 34px;
+    white-space: nowrap;
+    writing-mode: horizontal-tb;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+}
+
+#send_form > .plot-cue-panel .plot-cue-foot .plot-cue-close {
+    display: inline-flex;
+}
