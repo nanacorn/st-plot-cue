@@ -14,7 +14,16 @@
 }
 
 .plot-cue-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+body > .plot-cue-panel {
     position: fixed;
+    left: var(--plot-cue-left);
+    bottom: var(--plot-cue-bottom);
+    width: var(--plot-cue-width);
     box-sizing: border-box;
     padding: 10px 12px;
     border: 1px solid var(--SmartThemeBorderColor);
@@ -24,11 +33,9 @@
     box-shadow: 0 6px 20px rgba(0, 0, 0, 0.35);
     z-index: 3000;
     display: none;
-    flex-direction: column;
-    gap: 8px;
 }
 
-.plot-cue-panel.plot-cue-open {
+body > .plot-cue-panel.plot-cue-open {
     display: flex;
 }
 
@@ -63,6 +70,10 @@
     min-height: 80px;
     resize: vertical;
     margin: 0;
+}
+
+.popup #plot_cue_text {
+    font-size: max(1em, 16px);
 }
 
 #plot_cue_clear {

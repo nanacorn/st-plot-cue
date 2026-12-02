@@ -75,7 +75,7 @@ function buildPanel() {
                     <span>켜기</span>
                 </label>
             </div>
-            <textarea id="plot_cue_text" class="text_pole" rows="4"
+            <textarea id="plot_cue_text" class="text_pole" rows="4" aria-label="전개 지시"
                 placeholder="예) 갑자기 비가 쏟아져서 둘이 같은 처마 밑으로 피한다"></textarea>
             <div class="plot-cue-foot">
                 <label class="plot-cue-check" title="AI가 한 번 답하면 자동으로 꺼지고 내용이 지워져요">
@@ -117,11 +117,27 @@ function buildPanel() {
 }
 
 function togglePanel(force) {
-    const panel = $('#plot_cue_panel');
+    const panel = $('body > #plot_cue_panel');
     const show = force ?? !panel.hasClass('plot-cue-open');
     if (show) place(panel);
     panel.toggleClass('plot-cue-open', show);
-    if (show) setTimeout(() => $('#plot_cue_text').trigger('focus'), 0);
+    if (show) setTimeout(() => panel.find('#plot_cue_text').trigger('focus'), 0);
+}
+
+async function showMobilePanel(panel) {
+    const { Popup, POPUP_TYPE } = SillyTavern.getContext();
+    panel.removeClass('plot-cue-open');
+    try {
+        // 닫기 버튼에 포커스를 둬서 입력칸을 누르기 전에는 키보드를 띄우지 않는다.
+        const popup = new Popup(panel, POPUP_TYPE.TEXT, '', {
+            okButton: '닫기',
+            cancelButton: false,
+            allowVerticalScrolling: true,
+        });
+        await popup.show();
+    } finally {
+        $('body').append(panel);
+    }
 }
 
 // 입력창 바로 위에 붙도록 위치를 잡는다.
@@ -132,26 +148,31 @@ function place(panel) {
     // 버튼이 오른쪽에 있으니 창도 입력창 오른쪽 끝에 맞춘다.
     const w = Math.round(Math.min(420, r.width));
     panel.css({
-        left: Math.round(r.right - w) + 'px',
-        bottom: Math.round(window.innerHeight - r.top + 6) + 'px',
-        width: w + 'px',
+        '--plot-cue-left': Math.round(r.right - w) + 'px',
+        '--plot-cue-bottom': Math.round(window.innerHeight - r.top + 6) + 'px',
+        '--plot-cue-width': w + 'px',
     });
 }
 
 function addButton() {
     if ($('#plot_cue_btn').length) return;
+    const panel = buildPanel().appendTo('body');
     const btn = $('<div id="plot_cue_btn" class="fa-solid fa-clapperboard interactable" tabindex="0" title="전개 지시"></div>');
-    btn.on('click', (e) => {
+    btn.on('click', async (e) => {
         e.stopPropagation();
-        togglePanel();
+        if (!panel.parent().is('body')) return;
+        const { isMobile } = SillyTavern.getContext();
+        if (isMobile() || window.matchMedia('(max-width: 1000px)').matches) {
+            await showMobilePanel(panel);
+        } else {
+            togglePanel();
+        }
     });
     // 전송 버튼 바로 왼쪽에 둔다. 없으면 오른쪽 버튼 줄 맨 앞.
     const send = $('#send_but');
     if (send.length) send.before(btn);
     else $('#rightSendForm').prepend(btn);
-    $('body').append(buildPanel());
     $(window).on('resize', () => {
-        const panel = $('#plot_cue_panel');
         if (panel.hasClass('plot-cue-open')) place(panel);
     });
 
